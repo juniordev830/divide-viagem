@@ -1,5 +1,7 @@
 # Divide Viagem
 
+**Navegação** · [Implementado na primeira versão](#implementado-na-primeira-versão) · [Como executar](#como-executar) · [Testes](#testes) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Divisão de despesas de viagem com cálculo do saldo por participante.
 
 ## Implementado na primeira versão
@@ -101,3 +103,9 @@ preview, exportação/importação TSV, Unicode, dinheiro e overflow.
 **Limites:** até 100 participantes e 10 mil despesas por instância; não
 há persistência automática, interface gráfica, autenticação ou integração
 bancária. A edição é em memória e a exportação é feita explicitamente.
+
+## Código e roteiro de estudo
+
+Como testar se os valores pagos e recebidos fecham após o arredondamento? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
