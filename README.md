@@ -24,11 +24,11 @@ kotlinc Main.kt TravelLedger.kt TravelLedgerTests.kt -include-runtime -d app.jar
 java -jar app.jar --self-test
 ```
 
-Os testes cobrem invariantes e entradas inválidas. A preparação local não dispõe deste runtime; o workflow em `.github/workflows/ci.yml` executa a validação no GitHub Actions. O resultado de cada execução está na aba Actions, associado ao commit.
+Os testes cobrem invariantes e entradas inválidas. O [workflow de CI](.github/workflows/ci.yml) usa o mesmo compilador e testa também o livro ponderado e os comandos originais. O resultado de cada execução está na aba Actions, associado ao commit.
 
 ## Organização e limites
 
-Código e exemplos: `Main.kt e examples/despesas.tsv`. Os dados de exemplo são fictícios. As funções de domínio são separadas da leitura de argumentos no mesmo arquivo para manter a primeira versão pequena e revisável.
+O comando original fica em `Main.kt`. O livro ponderado, o cálculo de saldos e as sugestões ficam em `TravelLedger.kt`, com testes em `TravelLedgerTests.kt`. O arquivo `examples/despesas.tsv` contém apenas dados fictícios.
 
 O fluxo legado divide igualmente entre todos; o livro de despesas ponderadas, descrito abaixo, também aceita pesos. Não há suporte a moedas múltiplas. As transferências são sugestões de cálculo e não movimentam dinheiro. Gradle e interface estão no roteiro.
 

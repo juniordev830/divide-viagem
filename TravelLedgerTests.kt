@@ -116,6 +116,22 @@ fun runLedgerTests(): Int {
         ledger.addExpense(expense(90, "Bia").copy(id = "e2"))
         check(ledger.reconciles(ledger.settlements()))
     }
+    scenario("relatório consistente com o acerto antes e depois de editar") {
+        val ledger = trio()
+        ledger.addExpense(expense(101).copy(weights = mapOf("Ana" to 2)))
+        ledger.addExpense(expense(39, "Bia", listOf("Caio")).copy(id = "e2"))
+        val before = ledger.snapshot()
+        check(before.totalCents == 140L)
+        check(before.balances.map { it.netCents } == listOf(50L, 14L, -64L))
+        check(before.transfers == listOf(Transfer("Caio", "Ana", 50), Transfer("Caio", "Bia", 14)))
+        check(ledger.reconciles(before.transfers))
+        ledger.replaceExpense("e2", expense(29, "Bia", listOf("Caio")).copy(id = "e2"))
+        val after = ledger.snapshot()
+        check(after.totalCents == 130L)
+        check(after.balances == ledger.balances())
+        check(after.transfers == ledger.settlements())
+        check(ledger.reconciles(after.transfers) && !ledger.reconciles(before.transfers))
+    }
     scenario("reconciliação rejeita transferência falsa") {
         val ledger = trio()
         ledger.addExpense(expense())
