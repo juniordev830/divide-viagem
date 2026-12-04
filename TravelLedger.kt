@@ -167,8 +167,9 @@ class TravelLedger(participants: List<Participant>) {
     }
 
     /** Greedy deterministic transfers, without moving any money. */
-    fun settlements(): List<Transfer> {
-        val balances = balances()
+    fun settlements(): List<Transfer> = settlements(balances())
+
+    private fun settlements(balances: List<LedgerParticipantBalance>): List<Transfer> {
         val debtors = balances.filter { it.netCents < 0 }.map {
             it.name to -it.netCents
         }.toMutableList()
@@ -191,12 +192,14 @@ class TravelLedger(participants: List<Participant>) {
             if (creditors[creditorIndex].second == 0L) creditorIndex++
         }
         check(debtors.all { it.second == 0L } && creditors.all { it.second == 0L })
-        check(reconciles(transfers))
+        check(reconciles(balances, transfers))
         return transfers
     }
 
-    fun reconciles(transfers: List<Transfer>): Boolean {
-        val remaining = balances().associate { it.name to it.netCents }.toMutableMap()
+    fun reconciles(transfers: List<Transfer>): Boolean = reconciles(balances(), transfers)
+
+    private fun reconciles(balances: List<LedgerParticipantBalance>, transfers: List<Transfer>): Boolean {
+        val remaining = balances.associate { it.name to it.netCents }.toMutableMap()
         for (transfer in transfers) {
             if (transfer.from !in remaining || transfer.to !in remaining ||
                 transfer.from == transfer.to || transfer.cents <= 0L) return false
@@ -224,12 +227,13 @@ class TravelLedger(participants: List<Participant>) {
         val total = entries.values.fold(0L) { acc, entry ->
             Math.addExact(acc, entry.cents)
         }
+        val balances = balances()
         return LedgerSnapshot(
             expenseCount = entries.size,
             totalCents = total,
-            balances = balances(),
+            balances = balances,
             categoryTotals = categoryTotals(),
-            transfers = settlements()
+            transfers = settlements(balances)
         )
     }
 
