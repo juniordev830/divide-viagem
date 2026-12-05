@@ -236,11 +236,37 @@ fun runLedgerTests(): Int {
         check(formatCents(1234) == "12.34")
         check(formatCents(1) == "0.01")
     }
-    scenario("overflow de despesas é detectado") {
+    scenario("total fora do limite não altera o livro") {
         val ledger = trio()
         ledger.addExpense(expense(Long.MAX_VALUE))
+        val original = ledger.toTsv()
+        val extra = expense(1).copy(id = "e2")
+        val error = runCatching { ledger.addExpense(extra) }.exceptionOrNull()
+        check(error is IllegalArgumentException && error.message!!.contains("Total"))
+        fails { ledger.preview(extra) }
+        check(ledger.toTsv() == original && ledger.snapshot().totalCents == Long.MAX_VALUE)
+        check(TravelLedger.fromTsv(original).snapshot().totalCents == Long.MAX_VALUE)
+        val entry = original.lineSequence().first { it.startsWith("expense\t") }
+        val overflowLine = entry.split('\t').toMutableList().apply {
+            this[1] = "ZTI" // Base64 URL-safe for e2
+            this[3] = "1"
+        }.joinToString("\t")
+        fails { TravelLedger.fromTsv(original + overflowLine + "\n") }
+    }
+    scenario("substituição preserva estado no erro e remoção libera total") {
+        val ledger = trio()
+        ledger.addExpense(expense(Long.MAX_VALUE - 1))
         ledger.addExpense(expense(1).copy(id = "e2"))
-        fails { ledger.snapshot() }
+        val original = ledger.toTsv()
+        fails { ledger.replaceExpense("e2", expense(2).copy(id = "e2")) }
+        check(ledger.toTsv() == original)
+        ledger.replaceExpense("e1", expense(Long.MAX_VALUE - 2))
+        ledger.replaceExpense("e2", expense(2).copy(id = "e2"))
+        check(ledger.snapshot().totalCents == Long.MAX_VALUE)
+        check(ledger.removeExpense("e2")?.cents == 2L)
+        check(ledger.removeExpense("ausente") == null)
+        ledger.addExpense(expense(2).copy(id = "e3"))
+        check(ledger.snapshot().totalCents == Long.MAX_VALUE)
     }
     scenario("relatório mostra totais e sugestões") {
         val ledger = trio()
