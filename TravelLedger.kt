@@ -41,6 +41,7 @@ class TravelLedger(participants: List<Participant>) {
     val members: List<Participant> = participants.toList()
     private val byName: Map<String, Participant>
     private val entries = linkedMapOf<String, LedgerExpense>()
+    private var totalCents = 0L
 
     init {
         require(members.isNotEmpty() && members.size <= 100) {
@@ -63,23 +64,36 @@ class TravelLedger(participants: List<Participant>) {
         validateExpense(expense)
         require(!entries.containsKey(expense.id)) { "Identificador de despesa duplicado" }
         require(entries.size < 10000) { "Limite de despesas atingido" }
+        val nextTotal = checkedTotal(totalCents, expense.cents)
         entries[expense.id] = expense.copy(
             beneficiaries = expense.beneficiaries.toList(),
             weights = expense.weights.toMap()
         )
+        totalCents = nextTotal
     }
 
     fun replaceExpense(id: String, replacement: LedgerExpense) {
-        require(entries.containsKey(id)) { "Despesa não encontrada" }
+        val prior = requireNotNull(entries[id]) { "Despesa não encontrada" }
         require(id == replacement.id) { "Identificador não pode ser alterado" }
         validateExpense(replacement)
+        val nextTotal = checkedTotal(totalCents - prior.cents, replacement.cents)
         entries[id] = replacement.copy(
             beneficiaries = replacement.beneficiaries.toList(),
             weights = replacement.weights.toMap()
         )
+        totalCents = nextTotal
     }
 
-    fun removeExpense(id: String): LedgerExpense? = entries.remove(id)
+    fun removeExpense(id: String): LedgerExpense? {
+        val removed = entries.remove(id) ?: return null
+        totalCents -= removed.cents
+        return removed
+    }
+
+    private fun checkedTotal(base: Long, added: Long): Long {
+        require(added <= Long.MAX_VALUE - base) { "Total das despesas excede o limite em centavos" }
+        return base + added
+    }
 
     fun expensesFor(name: String): List<LedgerExpense> {
         require(name in byName) { "Participante desconhecido" }
@@ -224,13 +238,10 @@ class TravelLedger(participants: List<Participant>) {
     }
 
     fun snapshot(): LedgerSnapshot {
-        val total = entries.values.fold(0L) { acc, entry ->
-            Math.addExact(acc, entry.cents)
-        }
         val balances = balances()
         return LedgerSnapshot(
             expenseCount = entries.size,
-            totalCents = total,
+            totalCents = totalCents,
             balances = balances,
             categoryTotals = categoryTotals(),
             transfers = settlements(balances)

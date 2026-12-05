@@ -90,6 +90,10 @@ restos pelo método dos maiores resíduos, com desempate pela ordem dos
 beneficiários. O saldo total é sempre zero e as transferências são apenas
 **sugestões**; nenhum pagamento é realizado.
 
+O livro recusa inclusões, edições e restaurações que somariam mais do que
+o total representável em centavos. Uma edição rejeitada preserva o estado
+anterior. Veja a [regra do total](docs/SPEC-TOTAL-VALIDO.md).
+
 O formato TSV `ledger-v1` codifica campos de texto em Base64 URL-safe para
 preservar nomes com acentos, tabulações e quebras de linha. É um formato
 local de intercâmbio, não criptografia nem banco de dados. Arquivos externos
