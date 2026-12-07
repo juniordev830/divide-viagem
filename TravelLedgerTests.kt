@@ -86,6 +86,22 @@ fun runLedgerTests(): Int {
     scenario("peso zero é rejeitado") {
         fails { trio().addExpense(expense().copy(weights = mapOf("Ana" to 0))) }
     }
+    scenario("relatório por categoria recalcula saldos e transferências sem alterar o livro") {
+        val ledger = trio()
+        ledger.addExpense(expense(90).copy(category = "alimentação"))
+        ledger.addExpense(expense(600, "Bia").copy(id = "e2", category = "hospedagem"))
+        val before = ledger.toTsv()
+        val report = ledger.snapshotForCategory("alimentação")
+        check(report.expenseCount == 1 && report.totalCents == 90L)
+        check(report.categoryTotals == mapOf("alimentação" to 90L))
+        check(report.balances.map { it.netCents } == listOf(60L, -30L, -30L))
+        check(report.transfers == listOf(Transfer("Bia", "Ana", 30L), Transfer("Caio", "Ana", 30L)))
+        val missing = ledger.snapshotForCategory("passeio")
+        check(missing.totalCents == 0L && missing.balances.all { it.netCents == 0L })
+        check(missing.transfers.isEmpty() && missing.categoryTotals.isEmpty())
+        fails { ledger.snapshotForCategory(" ") }
+        check(ledger.toTsv() == before)
+    }
     scenario("despesa negativa é rejeitada") {
         fails { trio().addExpense(expense(-1)) }
     }
