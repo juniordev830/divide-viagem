@@ -6,6 +6,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.Collections
 
 const val MAX_LEDGER_BYTES = 2_000_000
 
@@ -38,7 +39,7 @@ data class LedgerSnapshot(
 
 /** Offline weighted expense ledger: no floating-point money or actual payments. */
 class TravelLedger(participants: List<Participant>) {
-    val members: List<Participant> = participants.toList()
+    val members: List<Participant> = Collections.unmodifiableList(ArrayList(participants))
     private val byName: Map<String, Participant>
     private val entries = linkedMapOf<String, LedgerExpense>()
     private var totalCents = 0L
@@ -65,10 +66,7 @@ class TravelLedger(participants: List<Participant>) {
         require(!entries.containsKey(expense.id)) { "Identificador de despesa duplicado" }
         require(entries.size < 10000) { "Limite de despesas atingido" }
         val nextTotal = checkedTotal(totalCents, expense.cents)
-        entries[expense.id] = expense.copy(
-            beneficiaries = expense.beneficiaries.toList(),
-            weights = expense.weights.toMap()
-        )
+        entries[expense.id] = freezeExpense(expense)
         totalCents = nextTotal
     }
 
@@ -77,10 +75,7 @@ class TravelLedger(participants: List<Participant>) {
         require(id == replacement.id) { "Identificador não pode ser alterado" }
         validateExpense(replacement)
         val nextTotal = checkedTotal(totalCents - prior.cents, replacement.cents)
-        entries[id] = replacement.copy(
-            beneficiaries = replacement.beneficiaries.toList(),
-            weights = replacement.weights.toMap()
-        )
+        entries[id] = freezeExpense(replacement)
         totalCents = nextTotal
     }
 
@@ -89,6 +84,12 @@ class TravelLedger(participants: List<Participant>) {
         totalCents -= removed.cents
         return removed
     }
+
+    /** Own a copy and prevent read callers from modifying the stored record. */
+    private fun freezeExpense(expense: LedgerExpense): LedgerExpense = expense.copy(
+        beneficiaries = Collections.unmodifiableList(ArrayList(expense.beneficiaries)),
+        weights = Collections.unmodifiableMap(LinkedHashMap(expense.weights))
+    )
 
     private fun checkedTotal(base: Long, added: Long): Long {
         require(added <= Long.MAX_VALUE - base) { "Total das despesas excede o limite em centavos" }

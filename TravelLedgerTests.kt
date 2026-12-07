@@ -101,6 +101,35 @@ fun runLedgerTests(): Int {
         fails { ledger.addExpense(expense(200)) }
         check(ledger.expense("e1")?.cents == 100L)
     }
+    scenario("coleções consultadas não podem mudar os participantes do livro") {
+        val input = mutableListOf(Participant("Ana"), Participant("Bia"), Participant("Caio"))
+        val ledger = TravelLedger(input)
+        input.clear()
+        val before = ledger.toTsv()
+        fails { (ledger.members as MutableList).removeAt(1) }
+        check(ledger.members.map { it.name } == listOf("Ana", "Bia", "Caio"))
+        check(ledger.toTsv() == before)
+    }
+    scenario("consultar despesas não permite alterar os saldos por referência") {
+        val ledger = trio()
+        val names = mutableListOf("Ana", "Bia", "Caio")
+        val weights = linkedMapOf("Ana" to 2, "Bia" to 1, "Caio" to 1)
+        ledger.addExpense(expense(100, beneficiaries = names).copy(weights = weights))
+        val before = ledger.snapshot()
+        val tsv = ledger.toTsv()
+        names.clear()
+        weights.clear()
+        val detail = checkNotNull(ledger.expense("e1"))
+        fails { (detail.beneficiaries as MutableList).removeAt(2) }
+        fails { (ledger.listExpenses().single().weights as MutableMap)["Ana"] = 50 }
+        check(ledger.snapshot() == before && ledger.toTsv() == tsv)
+
+        ledger.replaceExpense("e1", expense(200).copy(weights = mapOf("Ana" to 2, "Bia" to 1)))
+        val after = ledger.snapshot()
+        fails { (ledger.expensesFor("Ana").single().beneficiaries as MutableList).clear() }
+        fails { (ledger.expensesByCategory("general").single().weights as MutableMap).clear() }
+        check(ledger.snapshot() == after && after.totalCents == 200L)
+    }
     scenario("saldo de três pessoas é reconciliado") {
         val ledger = trio()
         ledger.addExpense(expense())
