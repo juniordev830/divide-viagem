@@ -81,7 +81,12 @@ java -jar app.jar --self-test
 java -jar app.jar --ledger-demo
 java -jar app.jar --ledger-demo-tsv > viagem.tsv
 java -jar app.jar --ledger-report viagem.tsv
+java -jar app.jar --ledger-report viagem.tsv --categoria alimentação
 ```
+
+Com `--categoria`, o relatório recalcula totais, saldos e transferências usando
+somente as despesas daquela categoria, sem regravar o arquivo. Use o nome exato
+da categoria; se não houver despesas correspondentes, o total é zero.
 
 Os valores são centavos inteiros (`Long`). A função `parseCents` usa `BigDecimal`
 para interpretar valores como `12.34` sem perda de precisão. A divisão

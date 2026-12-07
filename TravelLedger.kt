@@ -249,6 +249,16 @@ class TravelLedger(participants: List<Participant>) {
         )
     }
 
+    /** Recalculate balances and transfers from only the selected expenses. */
+    fun snapshotForCategory(category: String): LedgerSnapshot {
+        require(category.isNotBlank() && category.length <= 80) { "Categoria inválida" }
+        val selection = TravelLedger(members)
+        for (entry in entries.values) {
+            if (entry.category == category) selection.addExpense(entry)
+        }
+        return selection.snapshot()
+    }
+
     fun preview(expense: LedgerExpense): LedgerSnapshot {
         val copy = TravelLedger(members)
         for (existing in entries.values) copy.addExpense(existing)
