@@ -26,6 +26,14 @@ jobs:
           java -jar app.jar --ledger-demo-tsv > "$RUNNER_TEMP/ledger.tsv"
           java -jar app.jar --ledger-report "$RUNNER_TEMP/ledger.tsv" > "$RUNNER_TEMP/ledger-report.txt"
           grep -q "Total" "$RUNNER_TEMP/ledger-report.txt"
+          cmp "$RUNNER_TEMP/ledger.txt" "$RUNNER_TEMP/ledger-report.txt"
+          if grep -q '^Categoria selecionada:' "$RUNNER_TEMP/ledger-report.txt"; then exit 1; fi
+          java -jar app.jar --ledger-report "$RUNNER_TEMP/ledger.tsv" --categoria alimentação > "$RUNNER_TEMP/ledger-filtered.txt"
+          grep -Fx 'Despesas: 1 | Total: 45.50' "$RUNNER_TEMP/ledger-filtered.txt"
+          grep -Fx 'Categoria selecionada: alimentação' "$RUNNER_TEMP/ledger-filtered.txt"
+          java -jar app.jar --ledger-report "$RUNNER_TEMP/ledger.tsv" --categoria atividade-fictícia > "$RUNNER_TEMP/ledger-empty.txt"
+          grep -Fx 'Despesas: 0 | Total: 0.00' "$RUNNER_TEMP/ledger-empty.txt"
+          grep -Fx 'Categoria selecionada: atividade-fictícia' "$RUNNER_TEMP/ledger-empty.txt"
       - name: Rejeitar arquivos inválidos ou acima do limite
         run: |
           python3 - <<'PY'

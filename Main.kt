@@ -61,8 +61,9 @@ fun main(args: Array<String>) {
                 "Uso: --ledger-report arquivo.tsv [--categoria nome]"
             }
             val ledger = TravelLedger.fromTsv(readLedgerFile(File(args[1])))
-            val report = if (args.size == 2) ledger.snapshot() else ledger.snapshotForCategory(args[3])
-            print(renderLedger(report))
+            val category = args.getOrNull(3)
+            val report = if (category == null) ledger.snapshot() else ledger.snapshotForCategory(category)
+            print(renderLedger(report, category))
             return
         }
         val showSummary = args.firstOrNull() == "--resumo"

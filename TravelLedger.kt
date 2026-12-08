@@ -375,11 +375,16 @@ private fun displayLedgerText(value: String): String = buildString {
         else append(character)
     }
 }
-fun renderLedger(snapshot: LedgerSnapshot): String {
+fun renderLedger(snapshot: LedgerSnapshot): String = renderLedger(snapshot, null)
+
+fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String {
     val lines = mutableListOf(
-        "Despesas: " + snapshot.expenseCount + " | Total: " + formatCents(snapshot.totalCents),
-        "Participantes:"
+        "Despesas: " + snapshot.expenseCount + " | Total: " + formatCents(snapshot.totalCents)
     )
+    if (selectedCategory != null) {
+        lines += "Categoria selecionada: " + displayLedgerText(selectedCategory)
+    }
+    lines += "Participantes:"
     for (item in snapshot.balances) {
         lines += displayLedgerText(item.name) + ": pago=" + formatCents(item.paidCents) +
             " devido=" + formatCents(item.owedCents) +
