@@ -34,6 +34,7 @@ jobs:
           java -jar app.jar --ledger-report "$RUNNER_TEMP/ledger.tsv" --categoria atividade-fictícia > "$RUNNER_TEMP/ledger-empty.txt"
           grep -Fx 'Despesas: 0 | Total: 0.00' "$RUNNER_TEMP/ledger-empty.txt"
           grep -Fx 'Categoria selecionada: atividade-fictícia' "$RUNNER_TEMP/ledger-empty.txt"
+          python3 tests/test_ledger_stdin.py app.jar -v
       - name: Rejeitar arquivos inválidos ou acima do limite
         run: |
           python3 - <<'PY'
