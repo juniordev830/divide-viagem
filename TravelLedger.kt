@@ -2,6 +2,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
@@ -402,10 +403,14 @@ fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String {
 }
 
 
-/** Lê no máximo 2 MB + 1 byte e rejeita UTF-8 inválido antes de decodificar o TSV. */
 fun readLedgerFile(file: File): String {
     require(file.isFile) { "Arquivo não encontrado: ${file.path}" }
-    val bytes = file.inputStream().use { it.readNBytes(MAX_LEDGER_BYTES + 1) }
+    return file.inputStream().use(::readLedgerInput)
+}
+
+/** Lê no máximo 2 MB + 1 byte e rejeita UTF-8 inválido; não fecha o stream do chamador. */
+internal fun readLedgerInput(input: InputStream): String {
+    val bytes = input.readNBytes(MAX_LEDGER_BYTES + 1)
     require(bytes.size <= MAX_LEDGER_BYTES) { "Livro TSV excede 2 MB" }
     val decoder = StandardCharsets.UTF_8.newDecoder()
         .onMalformedInput(CodingErrorAction.REPORT)
