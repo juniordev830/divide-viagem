@@ -64,6 +64,7 @@ jobs:
           PY
       - name: Testar CLI e compatibilidade
         run: |
+          python3 tests/test_legacy_tsv.py app.jar -v
           python3 - <<'PY'
           from pathlib import Path
           import subprocess, tempfile

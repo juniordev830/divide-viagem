@@ -75,8 +75,8 @@ fun main(args: Array<String>) {
         require(rows.firstOrNull() == "pagador\tcentavos") { "Cabeçalho TSV inválido" }
         val expenses = rows.drop(1).map { val c=it.split('\t'); require(c.size==2); Expense(c[0],c[1].toLong()) }
         val people = input[0].split(',')
+        require(people.none { name -> name.any { it == '\t' || it == '\r' || it == '\n' } }) { "Participante contém delimitador TSV" }
         if (showSummary) {
-            require(people.none { name -> name.any { it == '\t' || it == '\r' || it == '\n' } }) { "Participante contém delimitador TSV" }
             val summary = summarize(people, expenses)
             println("participante\tpago_centavos\tcota_centavos\tsaldo_centavos")
             for (row in summary) println("${row.person}\t${row.paid}\t${row.share}\t${row.balance}")
