@@ -376,6 +376,15 @@ private fun displayLedgerText(value: String): String = buildString {
         else append(character)
     }
 }
+fun renderExpenseShares(expense: LedgerExpense, shares: Map<String, Long>): String = buildString {
+    appendLine("Despesa: " + displayLedgerText(expense.id) + " | Total: " + formatCents(expense.cents))
+    appendLine("Pago por: " + displayLedgerText(expense.payer))
+    appendLine("Cotas:")
+    for ((name, cents) in shares) {
+        appendLine(displayLedgerText(name) + ": " + formatCents(cents))
+    }
+}
+
 fun renderLedger(snapshot: LedgerSnapshot): String = renderLedger(snapshot, null)
 
 fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String {

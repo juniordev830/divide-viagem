@@ -1,4 +1,6 @@
 import java.io.File
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome | --despesa ID]"
+
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
 data class ParticipantBalance(val person: String, val paid: Long, val share: Long, val balance: Long)
@@ -57,12 +59,17 @@ fun main(args: Array<String>) {
             return
         }
         if (args.firstOrNull() == "--ledger-report") {
-            require(args.size == 2 || (args.size == 4 && args[2] == "--categoria")) {
-                "Uso: --ledger-report arquivo.tsv|- [--categoria nome]"
+            require(args.size == 2 || (args.size == 4 && args[2] in setOf("--categoria", "--despesa"))) {
+                "Uso: $LEDGER_REPORT_USAGE"
             }
             val text = if (args[1] == "-") readLedgerInput(System.`in`)
             else readLedgerFile(File(args[1]))
             val ledger = TravelLedger.fromTsv(text)
+            if (args.getOrNull(2) == "--despesa") {
+                val expense = requireNotNull(ledger.expense(args[3])) { "Despesa não encontrada." }
+                print(renderExpenseShares(expense, ledger.shares(expense)))
+                return
+            }
             val category = args.getOrNull(3)
             val report = if (category == null) ledger.snapshot() else ledger.snapshotForCategory(category)
             print(renderLedger(report, category))
@@ -70,7 +77,7 @@ fun main(args: Array<String>) {
         }
         val showSummary = args.firstOrNull() == "--resumo"
         val input = if (showSummary) args.drop(1) else args.toList()
-        require(input.size == 2) { "Uso: java -jar app.jar [--resumo] Ana,Bia,Caio despesas.tsv | --ledger-demo | --ledger-demo-tsv | --ledger-report arquivo.tsv|- [--categoria nome]" }
+        require(input.size == 2) { "Uso: java -jar app.jar [--resumo] Ana,Bia,Caio despesas.tsv | --ledger-demo | --ledger-demo-tsv | $LEDGER_REPORT_USAGE" }
         val rows = readLedgerFile(File(input[1])).lineSequence().filter { it.isNotBlank() }.toList()
         require(rows.firstOrNull() == "pagador\tcentavos") { "Cabeçalho TSV inválido" }
         val expenses = rows.drop(1).map { val c=it.split('\t'); require(c.size==2); Expense(c[0],c[1].toLong()) }
