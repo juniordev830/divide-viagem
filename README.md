@@ -82,6 +82,7 @@ java -jar app.jar --ledger-demo
 java -jar app.jar --ledger-demo-tsv > viagem.tsv
 java -jar app.jar --ledger-report viagem.tsv
 java -jar app.jar --ledger-report viagem.tsv --categoria alimentação
+java -jar app.jar --ledger-report viagem.tsv --despesa hotel
 java -jar app.jar --ledger-demo-tsv | java -jar app.jar --ledger-report -
 ```
 
@@ -89,6 +90,11 @@ Com `--categoria`, o relatório recalcula totais, saldos e transferências usand
 somente as despesas daquela categoria, sem regravar o arquivo. Use o nome exato
 da categoria. O relatório identifica a categoria selecionada mesmo quando não
 há despesas correspondentes e o total é zero.
+
+Com `--despesa ID`, veja quanto cada beneficiário deve por uma despesa
+específica, quem pagou e o valor total. Use o ID exato, como `hotel` no
+exemplo. Essa consulta não regrava o arquivo nem altera as cotas; use
+`--categoria` separadamente se quiser o resumo de uma categoria.
 
 Use `-` para ler o livro TSV de stdin, sem criar arquivo intermediário.
 O mesmo limite de 2 MB e a mesma validação UTF-8 se aplicam.

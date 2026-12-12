@@ -1,4 +1,5 @@
 """Smoke de CLI real, sem pagamentos ou dados reais."""
+from base64 import urlsafe_b64encode
 from pathlib import Path
 import subprocess
 import sys
@@ -33,6 +34,41 @@ class LedgerStdinTests(unittest.TestCase):
                     self.assertEqual(piped.stdout, saved.stdout)
                     self.assertEqual(piped.stderr, b"")
             self.assertEqual(file.read_bytes(), content)
+
+    def test_expense_details_show_exact_shares_after_saving(self):
+        demo = cli("--ledger-demo-tsv")
+        self.assertEqual(demo.returncode, 0, demo.stderr)
+        rows = demo.stdout.decode().splitlines()
+        for index, row in enumerate(rows):
+            fields = row.split("\t")
+            if fields[:2] == ["expense", urlsafe_b64encode(b"hotel").decode().rstrip("=")]:
+                fields[3] = "10000"
+                rows[index] = "\t".join(fields)
+                break
+        else:
+            self.fail("A demonstração não contém a despesa de hotel")
+        content = ("\n".join(rows) + "\n").encode()
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "viagem.tsv"
+            file.write_bytes(content)
+            detail = cli("--ledger-report", str(file), "--despesa", "hotel")
+            self.assertEqual(detail.returncode, 0, detail.stderr)
+            self.assertEqual(detail.stdout.decode().splitlines(), [
+                "Despesa: hotel | Total: 100.00",
+                "Pago por: Ana",
+                "Cotas:",
+                "Ana: 33.34",
+                "Bia: 33.33",
+                "Caio: 33.33",
+            ])
+            piped = cli("--ledger-report", "-", "--despesa", "hotel", payload=content)
+            self.assertEqual(piped.returncode, 0, piped.stderr)
+            self.assertEqual(piped.stdout, detail.stdout)
+            self.assertEqual(file.read_bytes(), content)
+        missing = cli("--ledger-report", "-", "--despesa", "inexistente", payload=content)
+        self.assertEqual(missing.returncode, 2)
+        self.assertEqual(missing.stdout, b"")
+        self.assertIn("Despesa não encontrada", missing.stderr.decode())
 
     def test_stdin_rejects_invalid_utf8_and_counts_the_bom(self):
         book = cli("--ledger-demo-tsv").stdout
