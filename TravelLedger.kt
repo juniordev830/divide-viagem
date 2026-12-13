@@ -253,9 +253,19 @@ class TravelLedger(participants: List<Participant>) {
     /** Recalculate balances and transfers from only the selected expenses. */
     fun snapshotForCategory(category: String): LedgerSnapshot {
         require(category.isNotBlank() && category.length <= 80) { "Categoria inválida" }
+        return snapshotForSelection { it.category == category }
+    }
+
+    /** Recalculate from only expenses paid by this participant, not just owed by them. */
+    fun snapshotForPayer(payer: String): LedgerSnapshot {
+        require(payer in byName) { "Participante desconhecido" }
+        return snapshotForSelection { it.payer == payer }
+    }
+
+    private fun snapshotForSelection(include: (LedgerExpense) -> Boolean): LedgerSnapshot {
         val selection = TravelLedger(members)
         for (entry in entries.values) {
-            if (entry.category == category) selection.addExpense(entry)
+            if (include(entry)) selection.addExpense(entry)
         }
         return selection.snapshot()
     }
@@ -385,14 +395,20 @@ fun renderExpenseShares(expense: LedgerExpense, shares: Map<String, Long>): Stri
     }
 }
 
-fun renderLedger(snapshot: LedgerSnapshot): String = renderLedger(snapshot, null)
+fun renderLedger(snapshot: LedgerSnapshot): String = renderLedger(snapshot, selectedCategory = null)
 
-fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String {
+fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String =
+    renderLedger(snapshot, selectedCategory?.let { "Categoria selecionada" to it })
+
+internal fun renderLedgerForPayer(snapshot: LedgerSnapshot, payer: String): String =
+    renderLedger(snapshot, "Pagador selecionado" to payer)
+
+private fun renderLedger(snapshot: LedgerSnapshot, selection: Pair<String, String>?): String {
     val lines = mutableListOf(
         "Despesas: " + snapshot.expenseCount + " | Total: " + formatCents(snapshot.totalCents)
     )
-    if (selectedCategory != null) {
-        lines += "Categoria selecionada: " + displayLedgerText(selectedCategory)
+    if (selection != null) {
+        lines += selection.first + ": " + displayLedgerText(selection.second)
     }
     lines += "Participantes:"
     for (item in snapshot.balances) {

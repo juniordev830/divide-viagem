@@ -83,6 +83,7 @@ java -jar app.jar --ledger-demo-tsv > viagem.tsv
 java -jar app.jar --ledger-report viagem.tsv
 java -jar app.jar --ledger-report viagem.tsv --categoria alimentação
 java -jar app.jar --ledger-report viagem.tsv --despesa hotel
+java -jar app.jar --ledger-report viagem.tsv --pagador Ana
 java -jar app.jar --ledger-demo-tsv | java -jar app.jar --ledger-report -
 ```
 
@@ -95,6 +96,12 @@ Com `--despesa ID`, veja quanto cada beneficiário deve por uma despesa
 específica, quem pagou e o valor total. Use o ID exato, como `hotel` no
 exemplo. Essa consulta não regrava o arquivo nem altera as cotas; use
 `--categoria` separadamente se quiser o resumo de uma categoria.
+
+Com `--pagador NOME`, confira apenas as despesas adiantadas pela pessoa,
+usando o nome exato cadastrado. O relatório identifica o pagador e recalcula
+as cotas e sugestões de transferência só para esse recorte, mantendo todos
+os participantes. Se a pessoa não pagou nenhuma despesa, o total é zero.
+Os filtros são usados separadamente e não alteram o arquivo original.
 
 Use `-` para ler o livro TSV de stdin, sem criar arquivo intermediário.
 O mesmo limite de 2 MB e a mesma validação UTF-8 se aplicam.

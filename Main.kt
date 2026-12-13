@@ -1,5 +1,5 @@
 import java.io.File
-private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome | --despesa ID]"
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome | --despesa ID | --pagador nome]"
 
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
@@ -59,7 +59,7 @@ fun main(args: Array<String>) {
             return
         }
         if (args.firstOrNull() == "--ledger-report") {
-            require(args.size == 2 || (args.size == 4 && args[2] in setOf("--categoria", "--despesa"))) {
+            require(args.size == 2 || (args.size == 4 && args[2] in setOf("--categoria", "--despesa", "--pagador"))) {
                 "Uso: $LEDGER_REPORT_USAGE"
             }
             val text = if (args[1] == "-") readLedgerInput(System.`in`)
@@ -68,6 +68,11 @@ fun main(args: Array<String>) {
             if (args.getOrNull(2) == "--despesa") {
                 val expense = requireNotNull(ledger.expense(args[3])) { "Despesa não encontrada." }
                 print(renderExpenseShares(expense, ledger.shares(expense)))
+                return
+            }
+            if (args.getOrNull(2) == "--pagador") {
+                val payer = args[3]
+                print(renderLedgerForPayer(ledger.snapshotForPayer(payer), payer))
                 return
             }
             val category = args.getOrNull(3)
