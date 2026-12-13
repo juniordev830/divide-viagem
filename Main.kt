@@ -1,5 +1,5 @@
 import java.io.File
-private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome | --despesa ID | --pagador nome]"
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] | --ledger-report arquivo.tsv|- --despesa ID"
 
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
@@ -59,23 +59,28 @@ fun main(args: Array<String>) {
             return
         }
         if (args.firstOrNull() == "--ledger-report") {
-            require(args.size == 2 || (args.size == 4 && args[2] in setOf("--categoria", "--despesa", "--pagador"))) {
-                "Uso: $LEDGER_REPORT_USAGE"
-            }
+            require(args.size == 2 ||
+                (args.size == 4 && args[2] in setOf("--categoria", "--despesa", "--pagador")) ||
+                (args.size == 6 && setOf(args[2], args[4]) == setOf("--categoria", "--pagador"))
+            ) { "Uso: $LEDGER_REPORT_USAGE" }
+            val filters = args.drop(2).chunked(2).associate { (flag, value) -> flag to value }
             val text = if (args[1] == "-") readLedgerInput(System.`in`)
             else readLedgerFile(File(args[1]))
             val ledger = TravelLedger.fromTsv(text)
-            if (args.getOrNull(2) == "--despesa") {
-                val expense = requireNotNull(ledger.expense(args[3])) { "Despesa não encontrada." }
+            val expenseId = filters["--despesa"]
+            if (expenseId != null) {
+                val expense = requireNotNull(ledger.expense(expenseId)) { "Despesa não encontrada." }
                 print(renderExpenseShares(expense, ledger.shares(expense)))
                 return
             }
-            if (args.getOrNull(2) == "--pagador") {
-                val payer = args[3]
-                print(renderLedgerForPayer(ledger.snapshotForPayer(payer), payer))
+            val category = filters["--categoria"]
+            val payer = filters["--pagador"]
+            if (payer != null) {
+                val report = if (category == null) ledger.snapshotForPayer(payer)
+                else ledger.snapshotForPayerAndCategory(payer, category)
+                print(renderLedgerForPayer(report, payer, category))
                 return
             }
-            val category = args.getOrNull(3)
             val report = if (category == null) ledger.snapshot() else ledger.snapshotForCategory(category)
             print(renderLedger(report, category))
             return

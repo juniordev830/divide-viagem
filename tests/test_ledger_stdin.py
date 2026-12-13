@@ -98,6 +98,36 @@ class LedgerStdinTests(unittest.TestCase):
         self.assertEqual(unknown.stdout, b"")
         self.assertIn("Participante desconhecido", unknown.stderr.decode())
 
+    def test_payer_and_category_use_the_intersection(self):
+        content = cli("--ledger-demo-tsv").stdout
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "viagem.tsv"
+            file.write_bytes(content)
+            options = ("--pagador", "Ana", "--categoria", "hospedagem")
+            actual = cli("--ledger-report", str(file), *options)
+            self.assertEqual(actual.returncode, 0, actual.stderr)
+            lines = actual.stdout.decode().splitlines()
+            self.assertEqual(lines[:3], ["Despesas: 1 | Total: 150.00",
+                                        "Categoria selecionada: hospedagem", "Pagador selecionado: Ana"])
+            self.assertIn("Bia: pago=0.00 devido=50.00 saldo=-50.00", lines)
+            self.assertNotIn("alimentação: 45.50", lines)
+            piped = cli("--ledger-report", "-", *options[2:], *options[:2], payload=content)
+            self.assertEqual(piped.returncode, 0, piped.stderr)
+            self.assertEqual(piped.stdout, actual.stdout)
+            self.assertEqual(file.read_bytes(), content)
+
+        empty = cli("--ledger-report", "-", "--categoria", "alimentação", "--pagador", "Ana",
+                    payload=content)
+        self.assertEqual(empty.returncode, 0, empty.stderr)
+        self.assertIn("Despesas: 0 | Total: 0.00", empty.stdout.decode())
+        for options in (("--categoria", "alimentação", "--categoria", "hospedagem"),
+                        ("--despesa", "hotel", "--pagador", "Ana"),
+                        ("--pagador", "ana", "--categoria", "hospedagem")):
+            with self.subTest(options=options):
+                invalid = cli("--ledger-report", "-", *options, payload=content)
+                self.assertEqual(invalid.returncode, 2)
+                self.assertEqual(invalid.stdout, b"")
+
     def test_stdin_rejects_invalid_utf8_and_counts_the_bom(self):
         book = cli("--ledger-demo-tsv").stdout
         padded = (b"\xef\xbb\xbf" + book).ljust(MAX_BYTES, b" ")
