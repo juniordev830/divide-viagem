@@ -70,6 +70,34 @@ class LedgerStdinTests(unittest.TestCase):
         self.assertEqual(missing.stdout, b"")
         self.assertIn("Despesa não encontrada", missing.stderr.decode())
 
+    def test_filter_by_payer_keeps_exact_shares_after_reopening(self):
+        demo = cli("--ledger-demo-tsv")
+        self.assertEqual(demo.returncode, 0, demo.stderr)
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "viagem.tsv"
+            file.write_bytes(demo.stdout)
+            saved = cli("--ledger-report", str(file), "--pagador", "Ana")
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+            report = saved.stdout.decode().splitlines()
+            self.assertEqual(report[:2], ["Despesas: 1 | Total: 150.00", "Pagador selecionado: Ana"])
+            self.assertIn("Ana: pago=150.00 devido=50.00 saldo=100.00", report)
+            self.assertIn("Bia: pago=0.00 devido=50.00 saldo=-50.00", report)
+            self.assertNotIn("alimentação: 45.50", report)
+            piped = cli("--ledger-report", "-", "--pagador", "Ana", payload=demo.stdout)
+            self.assertEqual(piped.returncode, 0, piped.stderr)
+            self.assertEqual(piped.stdout, saved.stdout)
+            self.assertEqual(file.read_bytes(), demo.stdout)
+
+        empty = cli("--ledger-report", "-", "--pagador", "Caio", payload=demo.stdout)
+        self.assertEqual(empty.returncode, 0, empty.stderr)
+        self.assertEqual(empty.stdout.decode().splitlines()[:2],
+                         ["Despesas: 0 | Total: 0.00", "Pagador selecionado: Caio"])
+        self.assertIn("Caio: pago=0.00 devido=0.00 saldo=0.00", empty.stdout.decode())
+        unknown = cli("--ledger-report", "-", "--pagador", "ana", payload=demo.stdout)
+        self.assertEqual(unknown.returncode, 2)
+        self.assertEqual(unknown.stdout, b"")
+        self.assertIn("Participante desconhecido", unknown.stderr.decode())
+
     def test_stdin_rejects_invalid_utf8_and_counts_the_bom(self):
         book = cli("--ledger-demo-tsv").stdout
         padded = (b"\xef\xbb\xbf" + book).ljust(MAX_BYTES, b" ")
