@@ -262,6 +262,13 @@ class TravelLedger(participants: List<Participant>) {
         return snapshotForSelection { it.payer == payer }
     }
 
+    /** Recalculate using only expenses matching both filters. */
+    internal fun snapshotForPayerAndCategory(payer: String, category: String): LedgerSnapshot {
+        require(payer in byName) { "Participante desconhecido" }
+        require(category.isNotBlank() && category.length <= 80) { "Categoria inválida" }
+        return snapshotForSelection { it.payer == payer && it.category == category }
+    }
+
     private fun snapshotForSelection(include: (LedgerExpense) -> Boolean): LedgerSnapshot {
         val selection = TravelLedger(members)
         for (entry in entries.values) {
@@ -398,17 +405,17 @@ fun renderExpenseShares(expense: LedgerExpense, shares: Map<String, Long>): Stri
 fun renderLedger(snapshot: LedgerSnapshot): String = renderLedger(snapshot, selectedCategory = null)
 
 fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String =
-    renderLedger(snapshot, selectedCategory?.let { "Categoria selecionada" to it })
+    renderLedger(snapshot, listOfNotNull(selectedCategory?.let { "Categoria selecionada" to it }))
 
-internal fun renderLedgerForPayer(snapshot: LedgerSnapshot, payer: String): String =
-    renderLedger(snapshot, "Pagador selecionado" to payer)
+internal fun renderLedgerForPayer(snapshot: LedgerSnapshot, payer: String, category: String? = null): String =
+    renderLedger(snapshot, listOfNotNull(category?.let { "Categoria selecionada" to it }, "Pagador selecionado" to payer))
 
-private fun renderLedger(snapshot: LedgerSnapshot, selection: Pair<String, String>?): String {
+private fun renderLedger(snapshot: LedgerSnapshot, selections: List<Pair<String, String>>): String {
     val lines = mutableListOf(
         "Despesas: " + snapshot.expenseCount + " | Total: " + formatCents(snapshot.totalCents)
     )
-    if (selection != null) {
-        lines += selection.first + ": " + displayLedgerText(selection.second)
+    for ((label, value) in selections) {
+        lines += label + ": " + displayLedgerText(value)
     }
     lines += "Participantes:"
     for (item in snapshot.balances) {
