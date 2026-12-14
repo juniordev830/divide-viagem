@@ -55,6 +55,7 @@ class TravelLedger(participants: List<Participant>) {
         require(members.map { it.name }.distinct().size == members.size) {
             "Participantes duplicados"
         }
+        members.forEach { requireCompleteUnicode(it.name, "Participante") }
         byName = members.associateBy { it.name }
     }
 
@@ -105,6 +106,14 @@ class TravelLedger(participants: List<Participant>) {
     fun expensesByCategory(category: String): List<LedgerExpense> =
         entries.values.filter { it.category == category }
 
+    private fun requireCompleteUnicode(text: String, field: String) {
+        // UTF-8 encoding would silently replace isolated surrogates and could
+        // merge distinct identifiers in the exported ledger.
+        require(text.codePoints().noneMatch { it in 0xD800..0xDFFF }) {
+            "$field contém caracteres Unicode incompletos"
+        }
+    }
+
     private fun validateExpense(expense: LedgerExpense) {
         require(expense.id.isNotBlank() && expense.id.length <= 100) { "ID inválido" }
         require(expense.payer in byName) { "Pagador desconhecido" }
@@ -122,6 +131,9 @@ class TravelLedger(participants: List<Participant>) {
             "Categoria inválida"
         }
         require(expense.note.length <= 1000) { "Nota muito longa" }
+        requireCompleteUnicode(expense.id, "ID")
+        requireCompleteUnicode(expense.category, "Categoria")
+        requireCompleteUnicode(expense.note, "Nota")
     }
 
     /** Largest-remainder allocation, stable in beneficiary order. */

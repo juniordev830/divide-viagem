@@ -23,6 +23,25 @@ fun runLedgerTests(): Int {
         beneficiaries: List<String> = listOf("Ana", "Bia", "Caio")
     ) = LedgerExpense("e1", payer, cents, beneficiaries)
 
+    scenario("Unicode incompleto não corrompe identificadores nem o saldo no TSV") {
+        fails { TravelLedger(listOf(Participant("Pessoa \uD800"), Participant("Pessoa ?"))) }
+        val ledger = TravelLedger(listOf(Participant("Ana 🚲"), Participant("Bia")))
+        val original = LedgerExpense("e1", "Ana 🚲", 101, listOf("Ana 🚲", "Bia"), note = "Ônibus 🚌")
+        ledger.addExpense(original)
+        val antes = ledger.toTsv()
+        for (malformed in listOf(
+            original.copy(id = "e2\uD800"),
+            original.copy(id = "e2", category = "Mercado \uDC00"),
+            original.copy(id = "e2", note = "\uD800")
+        )) {
+            fails { ledger.addExpense(malformed) }
+            check(ledger.toTsv() == antes)
+        }
+        fails { ledger.replaceExpense("e1", original.copy(cents = 999, note = "\uDC00")) }
+        val recovered = TravelLedger.fromTsv(ledger.toTsv())
+        check(ledger.toTsv() == antes && recovered.expense("e1") == original)
+        check(recovered.snapshot() == ledger.snapshot() && recovered.snapshot().totalCents == 101L)
+    }
     scenario("participantes não podem ser vazios") {
         fails { TravelLedger(emptyList()) }
     }

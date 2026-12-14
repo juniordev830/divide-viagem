@@ -136,7 +136,7 @@ com erro em vez de alterar o livro de despesas.
 
 A suíte de cenários executada por `--self-test` cobre arredondamento, pesos,
 beneficiários, erros de entrada, reconciliação, operações reversíveis,
-preview, exportação/importação TSV, Unicode, dinheiro e overflow. Inclui regressões para arquivos inválidos ou acima de 2 MB, pesos duplicados e caracteres de controle. Os relatórios textuais escapam controles ISO e caracteres Unicode de formatação (incluindo controles direcionais), sem modificar os dados armazenados.
+preview, exportação/importação TSV, Unicode, dinheiro e overflow. O livro recusa caracteres Unicode incompletos para que a exportação não troque nomes ou identificadores por outros caracteres; acentos e emojis válidos continuam preservados. Inclui regressões para arquivos inválidos ou acima de 2 MB, pesos duplicados e caracteres de controle. Os relatórios textuais escapam controles ISO e caracteres Unicode de formatação (incluindo controles direcionais), sem modificar os dados armazenados.
 
 **Limites:** até 100 participantes e 10 mil despesas por instância; não
 há persistência automática, interface gráfica, autenticação ou integração
