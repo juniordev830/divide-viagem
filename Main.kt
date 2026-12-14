@@ -1,5 +1,5 @@
 import java.io.File
-private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] | --ledger-report arquivo.tsv|- --despesa ID"
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] [--totais] | --ledger-report arquivo.tsv|- --despesa ID"
 
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
@@ -59,11 +59,24 @@ fun main(args: Array<String>) {
             return
         }
         if (args.firstOrNull() == "--ledger-report") {
-            require(args.size == 2 ||
-                (args.size == 4 && args[2] in setOf("--categoria", "--despesa", "--pagador")) ||
-                (args.size == 6 && setOf(args[2], args[4]) == setOf("--categoria", "--pagador"))
-            ) { "Uso: $LEDGER_REPORT_USAGE" }
-            val filters = args.drop(2).chunked(2).associate { (flag, value) -> flag to value }
+            val filters = mutableMapOf<String, String>()
+            var totalsOnly = false
+            require(args.size >= 2) { "Uso: $LEDGER_REPORT_USAGE" }
+            var index = 2
+            while (index < args.size) {
+                val flag = args[index++]
+                if (flag == "--totais") {
+                    require(!totalsOnly) { "Uso: $LEDGER_REPORT_USAGE" }
+                    totalsOnly = true
+                } else {
+                    require(flag in setOf("--categoria", "--despesa", "--pagador") &&
+                        flag !in filters && index < args.size) { "Uso: $LEDGER_REPORT_USAGE" }
+                    filters[flag] = args[index++]
+                }
+            }
+            require("--despesa" !in filters || (filters.size == 1 && !totalsOnly)) {
+                "Uso: $LEDGER_REPORT_USAGE"
+            }
             val text = if (args[1] == "-") readLedgerInput(System.`in`)
             else readLedgerFile(File(args[1]))
             val ledger = TravelLedger.fromTsv(text)
@@ -75,14 +88,20 @@ fun main(args: Array<String>) {
             }
             val category = filters["--categoria"]
             val payer = filters["--pagador"]
-            if (payer != null) {
-                val report = if (category == null) ledger.snapshotForPayer(payer)
-                else ledger.snapshotForPayerAndCategory(payer, category)
-                print(renderLedgerForPayer(report, payer, category))
-                return
+            val report = when {
+                payer != null && category != null -> ledger.snapshotForPayerAndCategory(payer, category)
+                payer != null -> ledger.snapshotForPayer(payer)
+                category != null -> ledger.snapshotForCategory(category)
+                else -> ledger.snapshot()
             }
-            val report = if (category == null) ledger.snapshot() else ledger.snapshotForCategory(category)
-            print(renderLedger(report, category))
+            if (totalsOnly) {
+                println("despesas\ttotal_centavos")
+                println("${report.expenseCount}\t${report.totalCents}")
+            } else if (payer != null) {
+                print(renderLedgerForPayer(report, payer, category))
+            } else {
+                print(renderLedger(report, category))
+            }
             return
         }
         val showSummary = args.firstOrNull() == "--resumo"

@@ -35,6 +35,38 @@ class LedgerStdinTests(unittest.TestCase):
                     self.assertEqual(piped.stderr, b"")
             self.assertEqual(file.read_bytes(), content)
 
+    def test_totals_only_exposes_counts_and_exact_cents(self):
+        content = cli("--ledger-demo-tsv").stdout
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "viagem.tsv"
+            file.write_bytes(content)
+            for options, row in (
+                (("--totais",), "2\t19550"),
+                (("--categoria", "hospedagem", "--totais", "--pagador", "Ana"), "1\t15000"),
+                (("--pagador", "Ana", "--categoria", "alimentação", "--totais"), "0\t0"),
+            ):
+                with self.subTest(options=options):
+                    for result in (cli("--ledger-report", str(file), *options),
+                                   cli("--ledger-report", "-", *options, payload=content)):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout.decode().splitlines(),
+                                         ["despesas\ttotal_centavos", row])
+                        self.assertEqual(result.stderr, b"")
+            self.assertEqual(file.read_bytes(), content)
+
+    def test_totals_rejects_incompatible_flags_and_validates_input(self):
+        content = cli("--ledger-demo-tsv").stdout
+        for options in (("--despesa", "hotel", "--totais"),
+                        ("--totais", "--totais"),
+                        ("--totais", "--categoria")):
+            with self.subTest(options=options):
+                result = cli("--ledger-report", "-", *options, payload=content)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+        invalid = cli("--ledger-report", "-", "--totais", payload=content + b"registro-invalido\n")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stdout, b"")
+
     def test_expense_details_show_exact_shares_after_saving(self):
         demo = cli("--ledger-demo-tsv")
         self.assertEqual(demo.returncode, 0, demo.stderr)

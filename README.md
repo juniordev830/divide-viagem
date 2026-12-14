@@ -106,6 +106,14 @@ Combine `--pagador` e `--categoria` em qualquer ordem para selecionar somente
 as despesas que atendem aos dois filtros. `--despesa` continua sendo uma
 consulta separada. Nenhum filtro altera o arquivo original.
 
+Para compartilhar apenas os totais, use `--totais`, por exemplo:
+`java -jar app.jar --ledger-report viagem.tsv --categoria hospedagem --totais`.
+A saída TSV tem o cabeçalho `despesas` e `total_centavos`, seguido por uma linha
+com os dois inteiros. Uma seleção vazia produz `0` em ambas as colunas. Os
+filtros de categoria e pagador continuam combináveis; nomes, categorias,
+cotas, saldos e transferências não são exibidos. A opção não pode ser usada
+junto com `--despesa` e não altera o arquivo.
+
 Use `-` para ler o livro TSV de stdin, sem criar arquivo intermediário.
 O mesmo limite de 2 MB e a mesma validação UTF-8 se aplicam.
 
