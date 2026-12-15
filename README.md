@@ -102,6 +102,8 @@ Com `--pagador NOME`, confira apenas as despesas adiantadas pela pessoa,
 usando o nome exato cadastrado. O relatório identifica o pagador e recalcula
 as cotas e sugestões de transferência só para esse recorte, mantendo todos
 os participantes. Se a pessoa não pagou nenhuma despesa, o total é zero.
+Se o valor coincidir com uma opção, use `--categoria=--totais` (ou a mesma sintaxe para pagador e despesa). Sem o sinal de igual, uma opção no lugar do valor gera erro e não exibe o relatório.
+
 Combine `--pagador` e `--categoria` em qualquer ordem para selecionar somente
 as despesas que atendem aos dois filtros. `--despesa` continua sendo uma
 consulta separada. Nenhum filtro altera o arquivo original.
