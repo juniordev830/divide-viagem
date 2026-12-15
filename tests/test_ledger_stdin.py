@@ -18,6 +18,21 @@ def cli(*args, payload=b""):
 
 
 class LedgerStdinTests(unittest.TestCase):
+    def test_filters_beneficiary_without_exposing_names_in_totals(self):
+        demo = cli("--ledger-demo-tsv")
+        self.assertEqual(demo.returncode, 0, demo.stderr)
+        result = cli("--ledger-report", "-", "--beneficiario", "Caio", "--totais",
+                     payload=demo.stdout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [b"despesas\ttotal_centavos", b"1\t15000"])
+        detail = cli("--ledger-report", "-", "--beneficiario", "Caio", payload=demo.stdout)
+        self.assertEqual(detail.returncode, 0, detail.stderr)
+        self.assertIn("Beneficiário selecionado: Caio".encode(), detail.stdout)
+        unknown = cli("--ledger-report", "-", "--beneficiario", "Desconhecido",
+                      payload=demo.stdout)
+        self.assertNotEqual(unknown.returncode, 0)
+        self.assertEqual(unknown.stdout, b"")
+
     def test_matches_file_with_bom_and_category(self):
         demo = cli("--ledger-demo-tsv")
         self.assertEqual(demo.returncode, 0, demo.stderr)

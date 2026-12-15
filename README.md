@@ -149,3 +149,8 @@ bancária. A edição é em memória e a exportação é feita explicitamente.
 Como testar se os valores pagos e recebidos fecham após o arredondamento? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+Use `--ledger-report arquivo.tsv --beneficiario NOME` para listar o balanço
+das despesas em que a pessoa participa do rateio, mesmo que outra tenha pago.
+Combine com `--pagador`, `--categoria` ou `--totais`. O total é a soma das
+despesas selecionadas, não apenas das cotas da pessoa. O livro não é alterado.
