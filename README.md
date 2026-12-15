@@ -17,14 +17,28 @@ kotlinc Main.kt TravelLedger.kt TravelLedgerTests.kt -include-runtime -d app.jar
 java -jar app.jar Ana,Bia,Caio examples/despesas.tsv
 ```
 
+O exemplo fictício lista duas sugestões: Bia paga **1334 centavos** e
+Caio paga **4333 centavos**, ambos a Ana. Cada linha TSV traz devedor,
+credor e valor. Nada é gravado nem transferido.
+
+Para experimentar com outro arquivo, mantenha o cabeçalho `pagador` e
+`centavos` separados por tabulação, como em `examples/despesas.tsv`.
+Informe os participantes separados por vírgula; cada pagador deve estar
+nessa lista. Essa entrada divide cada despesa igualmente entre todos.
+Para uma divisão com pesos ou beneficiários específicos, use o
+[livro de despesas ponderadas](#livro-de-despesas-ponderadas-nova-implementação).
+
 ## Testes
 
 ```sh
 kotlinc Main.kt TravelLedger.kt TravelLedgerTests.kt -include-runtime -d app.jar
 java -jar app.jar --self-test
+python3 tests/test_legacy_tsv.py app.jar -v
+python3 tests/test_ledger_stdin.py app.jar -v
 ```
 
-Os testes cobrem invariantes e entradas inválidas. O [workflow de CI](.github/workflows/ci.yml) usa o mesmo compilador e testa também o livro ponderado e os comandos originais. O resultado de cada execução está na aba Actions, associado ao commit.
+Os dois scripts requerem Python 3 e testam a CLI real, com entradas fictícias
+em arquivos temporários e pela entrada padrão. Os testes cobrem invariantes e entradas inválidas. O [workflow de CI](.github/workflows/ci.yml) usa o mesmo compilador e testa também o livro ponderado e os comandos originais. O resultado de cada execução está na aba Actions, associado ao commit.
 
 ## Organização e limites
 
