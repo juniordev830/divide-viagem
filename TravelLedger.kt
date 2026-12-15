@@ -281,6 +281,16 @@ class TravelLedger(participants: List<Participant>) {
         return snapshotForSelection { it.payer == payer && it.category == category }
     }
 
+    /** Select expenses whose shares include the beneficiary, not only expenses they paid. */
+    fun snapshotForBeneficiary(beneficiary: String, payer: String? = null, category: String? = null): LedgerSnapshot {
+        require(beneficiary in byName && (payer == null || payer in byName)) { "Participante desconhecido" }
+        require(category == null || (category.isNotBlank() && category.length <= 80)) { "Categoria inválida" }
+        return snapshotForSelection {
+            beneficiary in it.beneficiaries && (payer == null || it.payer == payer) &&
+                (category == null || it.category == category)
+        }
+    }
+
     private fun snapshotForSelection(include: (LedgerExpense) -> Boolean): LedgerSnapshot {
         val selection = TravelLedger(members)
         for (entry in entries.values) {
@@ -421,6 +431,14 @@ fun renderLedger(snapshot: LedgerSnapshot, selectedCategory: String?): String =
 
 internal fun renderLedgerForPayer(snapshot: LedgerSnapshot, payer: String, category: String? = null): String =
     renderLedger(snapshot, listOfNotNull(category?.let { "Categoria selecionada" to it }, "Pagador selecionado" to payer))
+
+internal fun renderLedgerForBeneficiary(
+    snapshot: LedgerSnapshot, beneficiary: String, payer: String?, category: String?
+): String = renderLedger(snapshot, listOfNotNull(
+    category?.let { "Categoria selecionada" to it },
+    payer?.let { "Pagador selecionado" to it },
+    "Beneficiário selecionado" to beneficiary
+))
 
 private fun renderLedger(snapshot: LedgerSnapshot, selections: List<Pair<String, String>>): String {
     val lines = mutableListOf(

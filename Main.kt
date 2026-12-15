@@ -1,5 +1,5 @@
 import java.io.File
-private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] [--totais] | --ledger-report arquivo.tsv|- --despesa ID"
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] [--beneficiario nome] [--totais] | --ledger-report arquivo.tsv|- --despesa ID"
 
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
@@ -62,7 +62,7 @@ fun main(args: Array<String>) {
             val filters = mutableMapOf<String, String>()
             var totalsOnly = false
             require(args.size >= 2) { "Uso: $LEDGER_REPORT_USAGE" }
-            val valueFlags = setOf("--categoria", "--despesa", "--pagador")
+            val valueFlags = setOf("--categoria", "--despesa", "--pagador", "--beneficiario")
             var index = 2
             while (index < args.size) {
                 val flag = args[index++]
@@ -94,7 +94,9 @@ fun main(args: Array<String>) {
             }
             val category = filters["--categoria"]
             val payer = filters["--pagador"]
+            val beneficiary = filters["--beneficiario"]
             val report = when {
+                beneficiary != null -> ledger.snapshotForBeneficiary(beneficiary, payer, category)
                 payer != null && category != null -> ledger.snapshotForPayerAndCategory(payer, category)
                 payer != null -> ledger.snapshotForPayer(payer)
                 category != null -> ledger.snapshotForCategory(category)
@@ -103,6 +105,8 @@ fun main(args: Array<String>) {
             if (totalsOnly) {
                 println("despesas\ttotal_centavos")
                 println("${report.expenseCount}\t${report.totalCents}")
+            } else if (beneficiary != null) {
+                print(renderLedgerForBeneficiary(report, beneficiary, payer, category))
             } else if (payer != null) {
                 print(renderLedgerForPayer(report, payer, category))
             } else {

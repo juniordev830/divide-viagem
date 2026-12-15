@@ -23,6 +23,18 @@ fun runLedgerTests(): Int {
         beneficiaries: List<String> = listOf("Ana", "Bia", "Caio")
     ) = LedgerExpense("e1", payer, cents, beneficiaries)
 
+    scenario("filtra pelo beneficiário e não pelo pagador") {
+        val ledger = trio()
+        ledger.addExpense(LedgerExpense("e1", "Ana", 100, listOf("Bia"), category = "alimentação"))
+        ledger.addExpense(LedgerExpense("e2", "Bia", 50, listOf("Caio"), category = "alimentação"))
+        ledger.addExpense(LedgerExpense("e3", "Ana", 75, listOf("Bia"), category = "viagem"))
+        val before = ledger.toTsv()
+        check(ledger.snapshotForBeneficiary("Bia").totalCents == 175L)
+        check(ledger.snapshotForBeneficiary("Bia", "Ana", "alimentação").totalCents == 100L)
+        check(ledger.snapshotForBeneficiary("Bia", "Bia").totalCents == 0L)
+        fails { ledger.snapshotForBeneficiary("Desconhecido") }
+        check(ledger.toTsv() == before)
+    }
     scenario("Unicode incompleto não corrompe identificadores nem o saldo no TSV") {
         fails { TravelLedger(listOf(Participant("Pessoa \uD800"), Participant("Pessoa ?"))) }
         val ledger = TravelLedger(listOf(Participant("Ana 🚲"), Participant("Bia")))
