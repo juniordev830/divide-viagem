@@ -42,6 +42,7 @@ class LedgerStdinTests(unittest.TestCase):
             file.write_bytes(content)
             for options, row in (
                 (("--totais",), "2\t19550"),
+                (("--categoria=--totais", "--totais"), "0\t0"),
                 (("--categoria", "hospedagem", "--totais", "--pagador", "Ana"), "1\t15000"),
                 (("--pagador", "Ana", "--categoria", "alimentação", "--totais"), "0\t0"),
             ):
@@ -58,7 +59,9 @@ class LedgerStdinTests(unittest.TestCase):
         content = cli("--ledger-demo-tsv").stdout
         for options in (("--despesa", "hotel", "--totais"),
                         ("--totais", "--totais"),
-                        ("--totais", "--categoria")):
+                        ("--totais", "--categoria"),
+                        ("--categoria", "--totais"),
+                        ("--categoria", "--totais", "--pagador", "Ana")):
             with self.subTest(options=options):
                 result = cli("--ledger-report", "-", *options, payload=content)
                 self.assertEqual(result.returncode, 2)

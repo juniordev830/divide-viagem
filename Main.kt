@@ -62,6 +62,7 @@ fun main(args: Array<String>) {
             val filters = mutableMapOf<String, String>()
             var totalsOnly = false
             require(args.size >= 2) { "Uso: $LEDGER_REPORT_USAGE" }
+            val valueFlags = setOf("--categoria", "--despesa", "--pagador")
             var index = 2
             while (index < args.size) {
                 val flag = args[index++]
@@ -69,9 +70,14 @@ fun main(args: Array<String>) {
                     require(!totalsOnly) { "Uso: $LEDGER_REPORT_USAGE" }
                     totalsOnly = true
                 } else {
-                    require(flag in setOf("--categoria", "--despesa", "--pagador") &&
-                        flag !in filters && index < args.size) { "Uso: $LEDGER_REPORT_USAGE" }
-                    filters[flag] = args[index++]
+                    val name = flag.substringBefore('=')
+                    require(name in valueFlags && name !in filters) { "Uso: $LEDGER_REPORT_USAGE" }
+                    val value = if ('=' in flag) flag.substringAfter('=') else {
+                        require(index < args.size && args[index].substringBefore('=') !in valueFlags &&
+                            args[index] != "--totais") { "Uso: $LEDGER_REPORT_USAGE" }
+                        args[index++]
+                    }
+                    filters[name] = value
                 }
             }
             require("--despesa" !in filters || (filters.size == 1 && !totalsOnly)) {
