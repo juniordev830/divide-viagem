@@ -137,6 +137,13 @@ filtros de categoria e pagador continuam combináveis; nomes, categorias,
 cotas, saldos e transferências não são exibidos. A opção não pode ser usada
 junto com `--despesa` e não altera o arquivo.
 
+Para verificar um livro antes de abrir relatórios, execute
+`java -jar app.jar --ledger-report viagem.tsv --validar`. A entrada inteira
+é conferida usando as mesmas regras do relatório; se válida, aparece apenas
+`Livro TSV válido.`. O comando aceita arquivo ou entrada padrão, não grava
+nada e não mostra nomes, valores nem sugestões de transferência na saída de
+sucesso. Não combine com filtros, `--despesa` ou `--totais`.
+
 Use `-` para ler o livro TSV de stdin, sem criar arquivo intermediário.
 O mesmo limite de 2 MB e a mesma validação UTF-8 se aplicam.
 

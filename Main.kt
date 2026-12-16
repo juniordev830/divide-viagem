@@ -1,5 +1,5 @@
 import java.io.File
-private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] [--beneficiario nome] [--totais] | --ledger-report arquivo.tsv|- --despesa ID"
+private const val LEDGER_REPORT_USAGE = "--ledger-report arquivo.tsv|- [--categoria nome] [--pagador nome] [--beneficiario nome] [--totais] | --ledger-report arquivo.tsv|- --despesa ID | --ledger-report arquivo.tsv|- --validar"
 
 data class Expense(val payer: String, val cents: Long)
 data class Transfer(val from: String, val to: String, val cents: Long)
@@ -61,6 +61,7 @@ fun main(args: Array<String>) {
         if (args.firstOrNull() == "--ledger-report") {
             val filters = mutableMapOf<String, String>()
             var totalsOnly = false
+            var validateOnly = false
             require(args.size >= 2) { "Uso: $LEDGER_REPORT_USAGE" }
             val valueFlags = setOf("--categoria", "--despesa", "--pagador", "--beneficiario")
             var index = 2
@@ -69,6 +70,9 @@ fun main(args: Array<String>) {
                 if (flag == "--totais") {
                     require(!totalsOnly) { "Uso: $LEDGER_REPORT_USAGE" }
                     totalsOnly = true
+                } else if (flag == "--validar") {
+                    require(!validateOnly) { "Uso: $LEDGER_REPORT_USAGE" }
+                    validateOnly = true
                 } else {
                     val name = flag.substringBefore('=')
                     require(name in valueFlags && name !in filters) { "Uso: $LEDGER_REPORT_USAGE" }
@@ -84,9 +88,14 @@ fun main(args: Array<String>) {
             require("--despesa" !in filters || (filters.size == 1 && !totalsOnly)) {
                 "Uso: $LEDGER_REPORT_USAGE"
             }
+            require(!validateOnly || (filters.isEmpty() && !totalsOnly)) { "Uso: $LEDGER_REPORT_USAGE" }
             val text = if (args[1] == "-") readLedgerInput(System.`in`)
             else readLedgerFile(File(args[1]))
             val ledger = TravelLedger.fromTsv(text)
+            if (validateOnly) {
+                println("Livro TSV válido.")
+                return
+            }
             val expenseId = filters["--despesa"]
             if (expenseId != null) {
                 val expense = requireNotNull(ledger.expense(expenseId)) { "Despesa não encontrada." }
