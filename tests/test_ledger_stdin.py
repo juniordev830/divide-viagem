@@ -85,6 +85,19 @@ class LedgerStdinTests(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertEqual(invalid.stdout, b"")
 
+    def test_unknown_option_is_not_consumed_as_a_filter_value(self):
+        content = cli("--ledger-demo-tsv").stdout
+        for flag in ("--categoria", "--pagador", "--beneficiario", "--despesa"):
+            with self.subTest(flag=flag):
+                result = cli("--ledger-report", "-", flag, "--totias", payload=content)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"Uso:", result.stderr)
+        explicit = cli("--ledger-report", "-", "--categoria=--totias", "--totais",
+                       payload=content)
+        self.assertEqual(explicit.returncode, 0, explicit.stderr)
+        self.assertEqual(explicit.stdout.splitlines(), [b"despesas\ttotal_centavos", b"0\t0"])
+
     def test_expense_details_show_exact_shares_after_saving(self):
         demo = cli("--ledger-demo-tsv")
         self.assertEqual(demo.returncode, 0, demo.stderr)
