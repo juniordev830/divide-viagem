@@ -73,8 +73,9 @@ fun main(args: Array<String>) {
                     val name = flag.substringBefore('=')
                     require(name in valueFlags && name !in filters) { "Uso: $LEDGER_REPORT_USAGE" }
                     val value = if ('=' in flag) flag.substringAfter('=') else {
-                        require(index < args.size && args[index].substringBefore('=') !in valueFlags &&
-                            args[index] != "--totais") { "Uso: $LEDGER_REPORT_USAGE" }
+                        require(index < args.size && !args[index].startsWith("--")) {
+                            "Uso: $LEDGER_REPORT_USAGE. Para um valor iniciado por --, use $name=valor."
+                        }
                         args[index++]
                     }
                     filters[name] = value

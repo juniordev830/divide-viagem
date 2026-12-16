@@ -116,7 +116,10 @@ Com `--pagador NOME`, confira apenas as despesas adiantadas pela pessoa,
 usando o nome exato cadastrado. O relatório identifica o pagador e recalcula
 as cotas e sugestões de transferência só para esse recorte, mantendo todos
 os participantes. Se a pessoa não pagou nenhuma despesa, o total é zero.
-Se o valor coincidir com uma opção, use `--categoria=--totais` (ou a mesma sintaxe para pagador e despesa). Sem o sinal de igual, uma opção no lugar do valor gera erro e não exibe o relatório.
+Se um valor começar com `--`, use o sinal de igual, por exemplo
+`--categoria=--totais`. A mesma sintaxe vale para pagador, beneficiário e
+despesa. Sem o sinal de igual, a CLI rejeita um argumento iniciado por
+`--` no lugar do valor, inclusive se for uma opção digitada incorretamente.
 
 Combine `--pagador` e `--categoria` em qualquer ordem para selecionar somente
 as despesas que atendem aos dois filtros. `--despesa` continua sendo uma
