@@ -85,6 +85,31 @@ class LedgerStdinTests(unittest.TestCase):
         self.assertEqual(invalid.returncode, 2)
         self.assertEqual(invalid.stdout, b"")
 
+    def test_validacao_confere_a_entrada_sem_emitir_relatorio(self):
+        demo = cli("--ledger-demo-tsv")
+        self.assertEqual(demo.returncode, 0, demo.stderr)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ficticio.tsv"
+            path.write_bytes(demo.stdout)
+            for result in (cli("--ledger-report", str(path), "--validar"),
+                           cli("--ledger-report", "-", "--validar", payload=demo.stdout)):
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.decode().splitlines(), ["Livro TSV válido."])
+                self.assertEqual(result.stderr, b"")
+            self.assertEqual(path.read_bytes(), demo.stdout)
+
+    def test_validacao_rejeita_entrada_invalida_e_opcoes_incompativeis(self):
+        dados = cli("--ledger-demo-tsv").stdout
+        invalido = cli("--ledger-report", "-", "--validar", payload=dados + b"registro-invalido\n")
+        self.assertEqual(invalido.returncode, 2)
+        self.assertEqual(invalido.stdout, b"")
+        for flags in (("--totais",), ("--despesa", "hotel"), ("--categoria", "hospedagem"),
+                      ("--validar",)):
+            with self.subTest(flags=flags):
+                r = cli("--ledger-report", "-", *flags, "--validar", payload=dados)
+                self.assertEqual(r.returncode, 2)
+                self.assertEqual(r.stdout, b"")
+
     def test_unknown_option_is_not_consumed_as_a_filter_value(self):
         content = cli("--ledger-demo-tsv").stdout
         for flag in ("--categoria", "--pagador", "--beneficiario", "--despesa"):
