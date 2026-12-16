@@ -71,6 +71,10 @@ A saída TSV informa valor pago, cota e saldo em centavos, preservando a ordem d
 
 A função `summarize(people, expenses)` pode ser usada diretamente por outra interface. Não grava dados nem realiza transferências. Os dois modos legados (`--resumo` e sugestões de transferências) rejeitam nomes com tabulações ou quebras de linha para preservar os registros TSV.
 
+Se o TSV contiver um pagador desconhecido, um valor inválido ou um número
+incorreto de colunas, a CLI aponta a linha do arquivo contando também as
+linhas em branco, sem exibir um resumo ou uma transferência parcial.
+
 ### Extrato em reais
 
 Encaminhe o resumo ao Tcl 8.6 para ver quanto cada pessoa pagou, sua cota e

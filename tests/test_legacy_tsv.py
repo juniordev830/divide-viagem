@@ -32,6 +32,24 @@ class LegacyTsvTests(unittest.TestCase):
                     self.assertIn("Participante contém delimitador TSV", result.stderr)
         self.assertEqual(self.path.read_bytes(), self.content)
 
+    def test_invalid_expenses_report_physical_line_without_partial_output(self):
+        for row, message in (
+            ("Íris\t1.5", "centavos devem ser um inteiro"),
+            ("Íris\t-1", "centavos devem ser um inteiro"),
+            ("Íris\t9223372036854775808", "centavos devem ser um inteiro"),
+            ("Íris\t1\textra", "esperadas duas colunas"),
+            ("Outro\t1", "pagador não está entre os participantes"),
+        ):
+            invalid = (self.content.decode("utf-8") + "\n" + row + "\n").encode("utf-8")
+            self.path.write_bytes(invalid)
+            for mode in ((), ("--resumo",)):
+                with self.subTest(row=row, mode=mode):
+                    result = self.cli(*mode, "Íris,Nilo")
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Linha 4: " + message, result.stderr)
+                    self.assertEqual(self.path.read_bytes(), invalid)
+
     def test_plain_unicode_and_spaces_keep_existing_output(self):
         people = "Íris,Nilo do Vale"
         transfers = self.cli(people)

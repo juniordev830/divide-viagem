@@ -118,11 +118,21 @@ fun main(args: Array<String>) {
         val showSummary = args.firstOrNull() == "--resumo"
         val input = if (showSummary) args.drop(1) else args.toList()
         require(input.size == 2) { "Uso: java -jar app.jar [--resumo] Ana,Bia,Caio despesas.tsv | --ledger-demo | --ledger-demo-tsv | $LEDGER_REPORT_USAGE" }
-        val rows = readLedgerFile(File(input[1])).lineSequence().filter { it.isNotBlank() }.toList()
-        require(rows.firstOrNull() == "pagador\tcentavos") { "Cabeçalho TSV inválido" }
-        val expenses = rows.drop(1).map { val c=it.split('\t'); require(c.size==2); Expense(c[0],c[1].toLong()) }
         val people = input[0].split(',')
         require(people.none { name -> name.any { it == '\t' || it == '\r' || it == '\n' } }) { "Participante contém delimitador TSV" }
+        val participants = people.toSet()
+        val rows = readLedgerFile(File(input[1])).lineSequence().withIndex()
+            .filter { it.value.isNotBlank() }.iterator()
+        require(rows.hasNext() && rows.next().value == "pagador\tcentavos") { "Cabeçalho TSV inválido" }
+        val expenses = rows.asSequence().map { (index, row) ->
+            val columns = row.split('\t')
+            val line = index + 1
+            require(columns.size == 2) { "Linha $line: esperadas duas colunas (pagador e centavos)" }
+            require(columns[0] in participants) { "Linha $line: pagador não está entre os participantes" }
+            val cents = columns[1].toLongOrNull()
+            require(cents != null && cents >= 0) { "Linha $line: centavos devem ser um inteiro não negativo de 64 bits" }
+            Expense(columns[0], cents)
+        }.toList()
         if (showSummary) {
             val summary = summarize(people, expenses)
             println("participante\tpago_centavos\tcota_centavos\tsaldo_centavos")
