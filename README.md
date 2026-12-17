@@ -10,11 +10,7 @@ Divisão de despesas de viagem com cálculo do saldo por participante.
 
 ## Arquitetura e fluxo do cálculo
 
-<!-- gitdiagram:inicio -->
-[![GitDiagram — arquitetura interativa](https://gitdiagram.com/juniordev830/divide-viagem/diagram.png)](https://gitdiagram.com/juniordev830/divide-viagem)
-
-[Explorar arquitetura interativa no GitDiagram](https://gitdiagram.com/juniordev830/divide-viagem). A imagem acompanha a versão gerada no serviço; o Mermaid abaixo mantém um mapa local versionado.
-<!-- gitdiagram:fim -->
+Mapa de arquitetura no estilo GitDiagram, renderizado nativamente pelo GitHub.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#17243b","lineColor":"#8a72aa","edgeLabelBackground":"#f4f0fa","tertiaryTextColor":"#17243b"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":36}}}%%
