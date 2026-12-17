@@ -10,7 +10,14 @@ Divisão de despesas de viagem com cálculo do saldo por participante.
 
 ## Arquitetura e fluxo do cálculo
 
+<!-- gitdiagram:inicio -->
+[![GitDiagram — arquitetura interativa](https://gitdiagram.com/juniordev830/divide-viagem/diagram.png)](https://gitdiagram.com/juniordev830/divide-viagem)
+
+[Explorar arquitetura interativa no GitDiagram](https://gitdiagram.com/juniordev830/divide-viagem). A imagem acompanha a versão gerada no serviço; o Mermaid abaixo mantém um mapa local versionado.
+<!-- gitdiagram:fim -->
+
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#17243b","lineColor":"#8a72aa","edgeLabelBackground":"#f4f0fa","tertiaryTextColor":"#17243b"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":36}}}%%
 flowchart TD
     cli["CLI Kotlin: Main.kt"] --> legacy["Legado: participantes e TSV simples"]
     cli --> weighted["Livro: TSV ponderado ou entrada padrão"]
@@ -18,6 +25,13 @@ flowchart TD
     weighted --> ledger["TravelLedger.kt: valida e aplica cotas"]
     equal --> result["Saldos e sugestões no terminal"]
     ledger --> report["Resumo, detalhe ou validação no terminal"]
+    classDef blue fill:#e5edff,stroke:#7893c0,color:#17243b
+    classDef green fill:#e1f2e8,stroke:#6a9c80,color:#17243b
+    classDef peach fill:#faeadb,stroke:#b18b67,color:#17243b
+    classDef rose fill:#f6e2ee,stroke:#b483a4,color:#17243b
+    class cli blue
+    class legacy,weighted,equal,ledger green
+    class result,report peach
 ```
 
 A [CLI](Main.kt) escolhe o fluxo pelo comando. O legado divide cada despesa
