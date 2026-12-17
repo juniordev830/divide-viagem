@@ -8,6 +8,24 @@ Divisão de despesas de viagem com cálculo do saldo por participante.
 
 **Kotlin — núcleo executável de domínio.** Divide despesas em centavos inteiros e propõe transferências que zeram todos os saldos. O resto da divisão é atribuído aos primeiros participantes, na ordem informada.
 
+## Arquitetura e fluxo do cálculo
+
+```mermaid
+flowchart TD
+    cli["CLI Kotlin: Main.kt"] --> legacy["Legado: participantes e TSV simples"]
+    cli --> weighted["Livro: TSV ponderado ou entrada padrão"]
+    legacy --> equal["Rateio igual em centavos"]
+    weighted --> ledger["TravelLedger.kt: valida e aplica cotas"]
+    equal --> result["Saldos e sugestões no terminal"]
+    ledger --> report["Resumo, detalhe ou validação no terminal"]
+```
+
+A [CLI](Main.kt) escolhe o fluxo pelo comando. O legado divide cada despesa
+entre todos os participantes e mostra as sugestões ou os saldos; o
+[livro ponderado](TravelLedger.kt) considera somente os beneficiários de
+cada despesa, com pesos quando informados. O relatório pode filtrar a
+entrada sem alterá-la. Nenhum dos fluxos executa pagamentos.
+
 ## Como executar
 
 Instale JDK 17+ e o compilador Kotlin 2.1.0 (ou compatível). Os comandos abaixo partem da raiz do repositório.
