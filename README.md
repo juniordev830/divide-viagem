@@ -10,14 +10,37 @@ Divisão de despesas de viagem com cálculo do saldo por participante.
 
 ## Arquitetura e fluxo do cálculo
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ```mermaid
 flowchart TD
-    cli["CLI Kotlin: Main.kt"] --> legacy["Legado: participantes e TSV simples"]
-    cli --> weighted["Livro: TSV ponderado ou entrada padrão"]
-    legacy --> equal["Rateio igual em centavos"]
-    weighted --> ledger["TravelLedger.kt: valida e aplica cotas"]
-    equal --> result["Saldos e sugestões no terminal"]
-    ledger --> report["Resumo, detalhe ou validação no terminal"]
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph entradas["Entradas locais"]
+            tsv("Despesas simples<br/>examples/despesas.tsv")
+            livro("Livro ponderado por arquivo ou stdin<br/>--ledger-report")
+        end
+        subgraph calculo["CLI e regras de rateio"]
+            cli("Argumentos e roteamento<br/>Main.kt · main")
+            igual("Rateio igual em centavos<br/>Main.kt · summarize / settle")
+            pesos("Validação, cotas e saldos<br/>TravelLedger.kt")
+        end
+        subgraph saida["Saídas no terminal"]
+            saldos("Saldos ou sugestões<br/>Main.kt · --resumo")
+            relatorio("Totais, detalhes ou validação<br/>Main.kt · --ledger-report")
+        end
+        tsv -->|"fornece pagador e centavos"| cli
+        livro -->|"fornece despesas e beneficiários"| cli
+        cli -->|"divide igualmente"| igual
+        cli -->|"interpreta livro ponderado"| pesos
+        igual -->|"gera saldos ou transferências"| saldos
+        pesos -->|"entrega dados para relatório"| relatorio
+    end
+    classDef entrada fill:#DCECFB,stroke:#587B9A,color:#172C42
+    classDef regra fill:#DDF2E6,stroke:#498467,color:#193B2C
+    classDef saidas fill:#FBE8D7,stroke:#A07146,color:#462D1A
+    class tsv,livro entrada
+    class cli,igual,pesos regra
+    class saldos,relatorio saidas
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
 ```
 
 A [CLI](Main.kt) escolhe o fluxo pelo comando. O legado divide cada despesa
