@@ -3,6 +3,11 @@ import java.math.BigInteger
 import java.math.RoundingMode
 import java.io.File
 import java.io.InputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.InvalidPathException
+import java.nio.charset.CharacterCodingException
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
@@ -466,8 +471,20 @@ private fun renderLedger(snapshot: LedgerSnapshot, selections: List<Pair<String,
 
 
 fun readLedgerFile(file: File): String {
-    require(file.isFile) { "Arquivo não encontrado: ${file.path}" }
-    return file.inputStream().use(::readLedgerInput)
+    val message = "Indique um arquivo regular TSV existente e legível, sem link simbólico final"
+    try {
+        val path = file.toPath()
+        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) { message }
+        return Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).use(::readLedgerInput)
+    } catch (e: CharacterCodingException) {
+        throw IllegalArgumentException("TSV contém UTF-8 inválido")
+    } catch (e: IOException) {
+        throw IllegalArgumentException(message)
+    } catch (e: InvalidPathException) {
+        throw IllegalArgumentException(message)
+    } catch (e: SecurityException) {
+        throw IllegalArgumentException(message)
+    }
 }
 
 /** Lê no máximo 2 MB + 1 byte e rejeita UTF-8 inválido; não fecha o stream do chamador. */

@@ -223,3 +223,13 @@ Use `--ledger-report arquivo.tsv --beneficiario NOME` para listar o balanço
 das despesas em que a pessoa participa do rateio, mesmo que outra tenha pago.
 Combine com `--pagador`, `--categoria` ou `--totais`. O total é a soma das
 despesas selecionadas, não apenas das cotas da pessoa. O livro não é alterado.
+
+## Candidato interno versionado
+
+O [guia do candidato 0.1.1](docs/CANDIDATO.md) explica como gerar e validar
+um ZIP reproduzível de fontes, compilar a CLI extraída e medir a execução
+com dados fictícios. As leituras recusam links simbólicos finais e arquivos
+não regulares; erros de acesso não exibem caminhos privados. A ferramenta
+não grava arquivos de entrada. Use diretórios sob seu controle e proteja
+os relatórios detalhados. A licença autoral continua pendente; não é uma
+distribuição comercial autorizada.
