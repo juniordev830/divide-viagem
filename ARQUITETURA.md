@@ -37,9 +37,9 @@ A estrutura de código será ajustada às convenções de Kotlin; estas camadas 
 
 ## Escopo funcional
 
-- [ ] Cadastrar participantes e despesas
-- [ ] Dividir valores com arredondamento correto
-- [ ] Calcular saldos e exportar resumo
+- [x] Cadastrar participantes e despesas
+- [x] Dividir valores com arredondamento correto
+- [x] Calcular saldos e exportar resumo
 
 ## Dados e integrações
 
@@ -47,4 +47,4 @@ Não há serviços externos conectados nem dados reais neste pacote. Exemplos de
 
 ## Estado de validação
 
-A especificação foi preparada. Compilação e testes da aplicação ainda não se aplicam porque o código não foi implementado.
+O escopo inicial está implementado em Kotlin/JVM como domínio e CLI de rateio simples e ponderado. A compilação direta por kotlinc e os testes de domínio e de CLI estão documentados no README e no workflow de CI. Gradle, interface gráfica, persistência automática e integrações externas permanecem propostas, não requisitos da versão local. As transferências calculadas não movimentam dinheiro.

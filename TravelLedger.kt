@@ -358,7 +358,7 @@ class TravelLedger(participants: List<Participant>) {
                         require(!readingExpenses && fields.size == 3) {
                             "Registro de participante inválido"
                         }
-                        participants += Participant(decode(fields[1]), fields[2].toInt())
+                        participants += Participant(decode(fields[1]), requireNotNull(fields[2].toIntOrNull()) { "Peso de participante inválido" })
                     }
                     "expense" -> {
                         readingExpenses = true
@@ -375,7 +375,7 @@ class TravelLedger(participants: List<Participant>) {
                     val pairs = fields[5].split(",").map { token ->
                         val parts = token.split(":", limit = 2)
                         require(parts.size == 2) { "Peso TSV inválido" }
-                        decode(parts[0]) to parts[1].toInt()
+                        decode(parts[0]) to requireNotNull(parts[1].toIntOrNull()) { "Peso TSV inválido" }
                     }
                     require(pairs.map { it.first }.distinct().size == pairs.size) {
                         "Pesos duplicados no TSV"
@@ -385,7 +385,7 @@ class TravelLedger(participants: List<Participant>) {
                 ledger.addExpense(LedgerExpense(
                     id = decode(fields[1]),
                     payer = decode(fields[2]),
-                    cents = fields[3].toLong(),
+                    cents = requireNotNull(fields[3].toLongOrNull()) { "Centavos TSV inválidos" },
                     beneficiaries = beneficiaries,
                     weights = weights,
                     category = decode(fields[6]),
