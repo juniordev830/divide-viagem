@@ -32,6 +32,16 @@ class LegacyTsvTests(unittest.TestCase):
                     self.assertIn("Participante contém delimitador TSV", result.stderr)
         self.assertEqual(self.path.read_bytes(), self.content)
 
+    def test_terminal_controls_rejected_without_echo(self):
+        for control in ("\x1b", "\x7f", "\u202e", "\u2066"):
+            for mode in ((), ("--resumo",)):
+                with self.subTest(control=control, mode=mode):
+                    result = self.cli(*mode, f"Íris,Nilo{control}do Vale")
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertNotIn(control, result.stderr)
+        self.assertEqual(self.path.read_bytes(), self.content)
+
     def test_invalid_expenses_report_physical_line_without_partial_output(self):
         for row, message in (
             ("Íris\t1.5", "centavos devem ser um inteiro"),

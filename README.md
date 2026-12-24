@@ -110,7 +110,7 @@ java -jar app.jar --resumo Ana,Bia,Caio examples/despesas.tsv
 
 A saída TSV informa valor pago, cota e saldo em centavos, preservando a ordem dos participantes. Saldo positivo significa valor a receber; negativo, valor a pagar. O total dos saldos é zero. Para uma despesa de 100 centavos paga por Ana, as cotas de Ana, Bia e Caio são 34, 33 e 33 centavos. O comando anterior continua exibindo as transferências sugeridas.
 
-A função `summarize(people, expenses)` pode ser usada diretamente por outra interface. Não grava dados nem realiza transferências. Os dois modos legados (`--resumo` e sugestões de transferências) rejeitam nomes com tabulações ou quebras de linha para preservar os registros TSV.
+A função `summarize(people, expenses)` pode ser usada diretamente por outra interface. Não grava dados nem realiza transferências. Os dois modos legados (`--resumo` e sugestões de transferências) rejeitam nomes com tabulações ou quebras de linha para preservar os registros TSV. Também recusam controles ISO e caracteres Unicode de formatação, evitando controles de terminal na saída.
 
 Se o TSV contiver um pagador desconhecido, um valor inválido ou um número
 incorreto de colunas, a CLI aponta a linha do arquivo contando também as
@@ -203,7 +203,7 @@ O formato TSV `ledger-v1` codifica campos de texto em Base64 URL-safe para
 preservar nomes com acentos, tabulações e quebras de linha. É um formato
 local de intercâmbio, não criptografia nem banco de dados. Arquivos externos
 devem ser tratados como não confiáveis; registros e pesos inválidos falham
-com erro em vez de alterar o livro de despesas.
+com erro em vez de alterar o livro de despesas. Campos numéricos malformados são diagnosticados pelo tipo do campo, sem repetir seu conteúdo.
 
 A suíte de cenários executada por `--self-test` cobre arredondamento, pesos,
 beneficiários, erros de entrada, reconciliação, operações reversíveis,

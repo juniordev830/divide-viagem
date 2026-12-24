@@ -18,6 +18,27 @@ def cli(*args, payload=b""):
 
 
 class LedgerStdinTests(unittest.TestCase):
+    def test_invalid_numeric_fields_do_not_echo_private_content(self):
+        data = cli("--ledger-demo-tsv").stdout.splitlines()
+        for kind, field in ((b"participant", 2), (b"expense", 3), (b"expense", 5)):
+            lines = list(data)
+            index = next(i for i, row in enumerate(lines) if row.startswith(kind + b"\t"))
+            columns = lines[index].split(b"\t")
+            confidential = b"PRIVATE_TOKEN_123\x1b[31m"
+            columns[field] = (b"QW5h:" if field == 5 else b"") + confidential
+            lines[index] = b"\t".join(columns)
+            payload = b"\n".join(lines) + b"\n"
+            with self.subTest(kind=kind, field=field), TemporaryDirectory() as tmp:
+                path = Path(tmp) / "ficticio.tsv"
+                path.write_bytes(payload)
+                for result in (cli("--ledger-report", "-", "--validar", payload=payload),
+                               cli("--ledger-report", str(path), "--totais")):
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertNotIn(b"PRIVATE_TOKEN_123", result.stderr)
+                    self.assertNotIn(b"\x1b", result.stderr)
+                self.assertEqual(path.read_bytes(), payload)
+
     def test_filters_beneficiary_without_exposing_names_in_totals(self):
         demo = cli("--ledger-demo-tsv")
         self.assertEqual(demo.returncode, 0, demo.stderr)

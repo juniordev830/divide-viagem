@@ -129,6 +129,11 @@ fun main(args: Array<String>) {
         require(input.size == 2) { "Uso: java -jar app.jar [--resumo] Ana,Bia,Caio despesas.tsv | --ledger-demo | --ledger-demo-tsv | $LEDGER_REPORT_USAGE" }
         val people = input[0].split(',')
         require(people.none { name -> name.any { it == '\t' || it == '\r' || it == '\n' } }) { "Participante contém delimitador TSV" }
+        require(people.none { name ->
+            name.codePoints().anyMatch { code ->
+                Character.isISOControl(code) || Character.getType(code) == Character.FORMAT.toInt()
+            }
+        }) { "Participante contém caracteres de controle ou formatação" }
         val participants = people.toSet()
         val rows = readLedgerFile(File(input[1])).lineSequence().withIndex()
             .filter { it.value.isNotBlank() }.iterator()
