@@ -18,6 +18,26 @@ def cli(*args, payload=b""):
 
 
 class LedgerStdinTests(unittest.TestCase):
+    def test_file_diagnostics_are_private_and_reject_leaf_links(self):
+        content = cli("--ledger-demo-tsv").stdout
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = root / "private-fixture.tsv"
+            original.write_bytes(content)
+            alias = root / "private-link.tsv"
+            alias.symlink_to(original)
+            for target in (root / "private-missing.tsv", root, alias):
+                for args in (("--ledger-report", str(target), "--validar"),
+                             ("--resumo", "Ana,Bia,Caio", str(target))):
+                    with self.subTest(target=target.name, mode=args[0]):
+                        result = cli(*args)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertEqual(result.stdout, b"")
+                        self.assertNotIn(str(root).encode(), result.stderr)
+                        self.assertIn(b"regular", result.stderr)
+            self.assertEqual(original.read_bytes(), content)
+            self.assertTrue(alias.is_symlink())
+
     def test_invalid_numeric_fields_do_not_echo_private_content(self):
         data = cli("--ledger-demo-tsv").stdout.splitlines()
         for kind, field in ((b"participant", 2), (b"expense", 3), (b"expense", 5)):

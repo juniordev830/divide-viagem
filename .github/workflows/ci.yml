@@ -80,3 +80,7 @@ jobs:
               assert bad.returncode == 2 and not bad.stdout and "Erro:" in bad.stderr
           print("3 cenários CLI OK")
           PY
+      - name: Verificar candidato interno e medir CLI
+        run: |
+          KOTLINC=/tmp/kotlin-tools/kotlinc/bin/kotlinc python3 scripts/verify_candidate.py
+          python3 scripts/benchmark.py app.jar
